@@ -1,4 +1,5 @@
 import React from 'react';
+import { ArrowRight, Disc3, Sparkles, Target, Wind } from 'lucide-react';
 
 export default function Reveal({
   round,
@@ -11,19 +12,24 @@ export default function Reveal({
   onNext,
   isFinished,
 }) {
+  const OutcomeIcon =
+    iHitOpp && iGotHit ? Sparkles : iHitOpp || iGotHit ? Target : Wind;
+  const outcomeTitle = iHitOpp && iGotHit
+    ? 'Double Hit!'
+    : iHitOpp
+      ? 'You Hit Them!'
+      : iGotHit
+        ? 'You Got Hit!'
+        : 'Both Dodged!';
+
   return (
     <div className="bg-white rounded-[28px] p-5 shadow-game border-[3px] border-accent text-center">
       <div className="text-[12px] font-black tracking-[0.2em] text-[#334155]">
         ROUND {round} — REVEAL
       </div>
-      <h2 className="font-display text-[28px] font-extrabold leading-tight mt-1">
-        {iHitOpp && iGotHit
-          ? 'Double Hit! 💥'
-          : iHitOpp
-            ? 'You Hit Them! 🎯'
-            : iGotHit
-              ? 'You Got Hit! 💥'
-              : 'Both Dodged! 💨'}
+      <h2 className="mt-1 flex items-center justify-center gap-2 font-display text-[28px] font-extrabold leading-tight">
+        <OutcomeIcon size={25} aria-hidden="true" />
+        {outcomeTitle}
       </h2>
 
       <div className="grid grid-cols-2 gap-3 mt-4 text-left">
@@ -32,7 +38,7 @@ export default function Reveal({
             YOU HID BEHIND
           </div>
           <div className="flex items-center gap-2 whitespace-nowrap text-[22px]">
-            🛞 <b>Stack {myHide}</b>
+            <Disc3 size={22} aria-hidden="true" /> <b>Stack {myHide}</b>
           </div>
           <div className="text-[12px] font-bold">
             {iGotHit ? 'Their shot hit you' : 'Their shot missed you'}
@@ -43,7 +49,7 @@ export default function Reveal({
             YOU SHOT AT
           </div>
           <div className="flex items-center gap-2 whitespace-nowrap text-[22px]">
-            🎯 <b>Stack {myShot}</b>
+            <Target size={22} aria-hidden="true" /> <b>Stack {myShot}</b>
           </div>
           <div className="text-[12px] font-bold">
             {iHitOpp ? 'You hit them' : 'They dodged'}
@@ -57,7 +63,8 @@ export default function Reveal({
         onClick={onNext}
         className="mt-4 w-full min-h-[56px] rounded-2xl bg-[#1A1A1A] text-white font-display font-extrabold text-[18px] shadow active:scale-[0.98]"
       >
-        {isFinished ? 'See Winner →' : 'Next Round →'}
+        {isFinished ? 'See Winner' : 'Next Round'}
+        <ArrowRight size={18} className="ml-1 inline" aria-hidden="true" />
       </button>
     </div>
   );

@@ -1,5 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  Bot,
+  ChevronDown,
+  CircleHelp,
+  Copy,
+  MessageCircle,
+  Paintbrush,
+  TriangleAlert,
+  UsersRound,
+  Zap,
+} from 'lucide-react';
 import { getOrCreateToken, invokeFunction } from '../lib/auth.js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
 import { matchUrl, whatsappShareUrl, copyText } from '../lib/whatsapp.js';
@@ -73,8 +85,9 @@ export default function Home() {
       <div className="max-w-[430px] mx-auto px-4 pt-4">
         {/* Header */}
         <div className="flex items-center">
-          <span className="bg-white rounded-full px-3 py-1.5 text-[12px] font-black shadow">
-            🎨 PAINTBALL
+          <span className="inline-flex items-center gap-1.5 bg-white rounded-full px-3 py-1.5 text-[12px] font-black shadow">
+            <Paintbrush size={14} aria-hidden="true" />
+            PAINTBALL
           </span>
         </div>
 
@@ -93,11 +106,13 @@ export default function Home() {
                 shot. First to lose 3 hearts loses.
               </p>
               <div className="flex gap-1.5 mt-3 text-[11px] font-bold">
-                <span className="bg-[#FFF8E1] border border-accent/40 rounded-full px-2 py-1">
-                  ⚡ 30-sec rounds
+                <span className="inline-flex items-center gap-1 bg-[#FFF8E1] border border-accent/40 rounded-full px-2 py-1">
+                  <Zap size={13} aria-hidden="true" />
+                  30-sec rounds
                 </span>
-                <span className="bg-[#E3F2FD] rounded-full px-2 py-1">
-                  👥 1v1 only
+                <span className="inline-flex items-center gap-1 bg-[#E3F2FD] rounded-full px-2 py-1">
+                  <UsersRound size={13} aria-hidden="true" />
+                  1v1 only
                 </span>
               </div>
             </div>
@@ -115,10 +130,13 @@ export default function Home() {
         </div>
 
         {!isSupabaseConfigured() && (
-          <div className="mt-3 bg-[#FFF3CD] border border-accent rounded-2xl px-3 py-2.5 text-[12.5px] font-semibold">
-            ⚠️ Preview mode — Supabase not configured. Set <b>.env</b> from{' '}
+          <div className="mt-3 flex items-start gap-2 bg-[#FFF3CD] border border-accent rounded-2xl px-3 py-2.5 text-[12.5px] font-semibold">
+            <TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+            Preview mode — Supabase not configured. Set <b>.env</b> from{' '}
             <b>.env.example</b> to play across different phones. Bot + Pass &
             Play work now.
+            </span>
           </div>
         )}
 
@@ -130,15 +148,16 @@ export default function Home() {
             className="bg-[#1A1A1A] text-white rounded-[24px] p-4 text-left shadow-game active:scale-[0.98] flex items-center justify-between"
           >
             <span className="min-w-0 flex-1 pr-2">
-              <span className="block font-display text-[20px] font-extrabold">
-                🤖 Quick Match vs Bot
+              <span className="flex items-center gap-2 font-display text-[20px] font-extrabold">
+                <Bot size={21} aria-hidden="true" />
+                Quick Match vs Bot
               </span>
               <span className="block text-[12.5px] text-white/80 font-semibold">
                 The bot hides and shoots first. You choose your hiding stack and
                 shot target next.
               </span>
             </span>
-            <span className="shrink-0 text-[22px]">→</span>
+            <ArrowRight size={21} className="shrink-0" aria-hidden="true" />
           </button>
           <button
             disabled={creating}
@@ -146,15 +165,16 @@ export default function Home() {
             className="bg-white rounded-[24px] p-4 text-left shadow-game active:scale-[0.98] flex items-center justify-between border-2 border-black/5"
           >
             <span className="min-w-0 flex-1 pr-2">
-              <span className="block font-display text-[20px] font-extrabold">
-                👥 2 Players • This Phone
+              <span className="flex items-center gap-2 font-display text-[20px] font-extrabold">
+                <UsersRound size={21} aria-hidden="true" />
+                2 Players • This Phone
               </span>
               <span className="block text-[12.5px] text-[#3F4752] font-semibold">
                 Player 2 chooses one stack to hide behind and one to shoot at.
                 Then Player 1 picks.
               </span>
             </span>
-            <span className="shrink-0 text-[22px]">→</span>
+            <ArrowRight size={21} className="shrink-0" aria-hidden="true" />
           </button>
           <button
             disabled={creating}
@@ -162,15 +182,16 @@ export default function Home() {
             className="bg-accent rounded-[24px] p-4 text-left shadow-game active:scale-[0.98] flex items-center justify-between"
           >
             <span className="min-w-0 flex-1 pr-2">
-              <span className="block font-display text-[20px] font-extrabold">
-                💬 Friend Link • WhatsApp
+              <span className="flex items-center gap-2 font-display text-[20px] font-extrabold">
+                <MessageCircle size={21} aria-hidden="true" />
+                Friend Link • WhatsApp
               </span>
               <span className="block text-[12.5px] font-semibold text-[#30343B]">
                 Create and share a link. Your friend joins as Player 2 and
                 chooses first.
               </span>
             </span>
-            <span className="shrink-0 text-[22px]">→</span>
+            <ArrowRight size={21} className="shrink-0" aria-hidden="true" />
           </button>
         </div>
 
@@ -207,7 +228,15 @@ export default function Home() {
           onClick={() => setShowHow((v) => !v)}
           className="mt-3 w-full bg-white/80 rounded-2xl px-4 py-3 text-left font-bold flex justify-between shadow-sm"
         >
-          ❓ How to play <span>{showHow ? '−' : '+'}</span>
+          <span className="inline-flex items-center gap-2">
+            <CircleHelp size={17} aria-hidden="true" />
+            How to play
+          </span>
+          <ChevronDown
+            size={18}
+            className={`transition-transform ${showHow ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
         </button>
         {showHow && (
           <div className="mt-2 bg-white rounded-2xl p-4 text-[13.5px] font-semibold leading-relaxed shadow">
@@ -262,6 +291,7 @@ export default function Home() {
             rel="noreferrer"
             className="flex-1 text-center bg-[#128C4A] text-white rounded-2xl py-3 font-bold shadow"
           >
+            <MessageCircle size={16} className="mr-1 inline" aria-hidden="true" />
             Share Paintball on WhatsApp
           </a>
           <button
@@ -271,6 +301,7 @@ export default function Home() {
             }}
             className="bg-white rounded-2xl px-4 font-bold shadow"
           >
+            <Copy size={15} className="mr-1 inline" aria-hidden="true" />
             Copy Link
           </button>
         </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ArrowRight, Volume2, VolumeX } from 'lucide-react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import Arena from '../components/Arena.jsx';
 import Hearts from '../components/Hearts.jsx';
@@ -26,6 +27,7 @@ export default function Game() {
     mode === 'link' && isSupabaseConfigured() ? 'joining' : 'p2_pick',
   );
   const [seat, setSeat] = useState(null);
+  const [opponentJoined, setOpponentJoined] = useState(false);
   const [p2Pick, setP2Pick] = useState({ hide: null, shot: null });
   const [p1Pick, setP1Pick] = useState({ hide: null, shot: null });
   // Local pick UI
@@ -60,6 +62,9 @@ export default function Game() {
           setP1Hearts(3 - (m.p1_hits ?? 0));
           setP2Hearts(3 - (m.p2_hits ?? 0));
           setRound(m.current_round ?? 1);
+          if (m.status && m.status !== 'waiting_for_p2') {
+            setOpponentJoined(true);
+          }
           if (m.status === 'finished')
             setPhase((current) =>
               current === 'reveal' ? current : 'finished',
@@ -113,6 +118,13 @@ export default function Game() {
           return;
         }
         setSeat(res.seat);
+        if (
+          res.seat === 'player1' &&
+          res.status &&
+          res.status !== 'waiting_for_p2'
+        ) {
+          setOpponentJoined(true);
+        }
         if (res.status === 'finished') {
           setPhase('finished');
         } else if (res.seat === 'player2') {
@@ -310,13 +322,16 @@ export default function Game() {
 
   const isP2Turn = phase === 'p2_pick';
   const isP1Turn = phase === 'p1_pick';
+  const isPlayer2 = mode === 'link' && seat === 'player2';
   const currentLabel =
     phase === 'p2_pick'
       ? mode === 'bot'
         ? 'Bot picking'
-        : 'Player 2 picking'
+        : isPlayer2
+          ? 'Your turn'
+          : 'Player 2 picking'
       : phase === 'p1_pick'
-        ? mode === 'bot'
+        ? mode === 'bot' || (mode === 'link' && seat === 'player1')
           ? 'Your turn'
           : 'Player 1 picking'
         : phase === 'pass_to_p1'
@@ -324,7 +339,9 @@ export default function Game() {
           : phase === 'waiting_p1'
             ? 'Waiting for Player 1…'
             : phase === 'waiting_p2'
-              ? 'Waiting for Player 2…'
+              ? opponentJoined
+                ? 'Player 2 joined'
+                : 'Waiting for Player 2…'
               : phase === 'joining'
                 ? 'Joining match…'
                 : phase === 'reveal'
@@ -333,6 +350,28 @@ export default function Game() {
                     ? 'Recap'
                     : 'Finished';
   const won = p2Hearts <= 0; // In bot mode, human is P1, so if P2 hearts 0, human wins. In pass mode, P1 is the second picker — winner label handled below
+  const leftHearts = mode === 'bot' ? p2Hearts : p1Hearts;
+  const leftLabel =
+    mode === 'bot' ? 'BOT' : mode === 'link' && seat === 'player1' ? 'YOU' : 'P1';
+  const leftIsYou = mode === 'link' && seat === 'player1';
+  const leftIsActive = mode === 'bot' ? isP2Turn : isP1Turn;
+  const leftJustLost = mode !== 'bot' && seat !== 'player2' && shake;
+  const rightHearts = mode === 'bot' ? p1Hearts : p2Hearts;
+  const rightLabel = mode === 'bot' || isPlayer2 ? 'YOU' : 'P2';
+  const rightIsYou = mode === 'bot' || isPlayer2;
+  const rightIsActive = mode === 'bot' ? isP1Turn : isP2Turn;
+  const rightJustLost = mode === 'bot' || isPlayer2 ? shake : false;
+  const revealForPlayer2 = mode === 'link' && seat === 'player2';
+  const localWon =
+    mode === 'bot'
+      ? won
+      : mode === 'link'
+        ? revealForPlayer2
+          ? p1Hearts <= 0 && p2Hearts > 0
+          : p2Hearts <= 0
+        : p1Hearts > 0;
+  const localHearts = revealForPlayer2 ? p2Hearts : p1Hearts;
+  const opponentHearts = revealForPlayer2 ? p1Hearts : p2Hearts;
   const winnerText =
     mode === 'bot'
       ? won
@@ -365,11 +404,11 @@ export default function Game() {
 
         <div className="flex items-center justify-between gap-2 py-2">
           <Hearts
-            hearts={p1Hearts}
-            label={mode === 'bot' ? 'YOU' : 'P1'}
-            isYou
-            isActive={phase === 'p1_pick'}
-            justLost={shake}
+            hearts={leftHearts}
+            label={leftLabel}
+            isYou={leftIsYou}
+            isActive={leftIsActive}
+            justLost={leftJustLost}
           />
           <div className="min-w-0 text-center">
             <div className="font-display text-[16px] font-extrabold text-[#173843]">
@@ -394,12 +433,14 @@ export default function Game() {
               aria-label={muted ? 'Turn sound on' : 'Mute sound'}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/65 text-[16px] text-[#173843]"
             >
-              {muted ? '🔇' : '🔊'}
+              {muted ? <VolumeX size={17} aria-hidden="true" /> : <Volume2 size={17} aria-hidden="true" />}
             </button>
             <Hearts
-              hearts={p2Hearts}
-              label={mode === 'bot' ? 'BOT' : 'P2'}
-              isActive={phase === 'p2_pick'}
+              hearts={rightHearts}
+              label={rightLabel}
+              isYou={rightIsYou}
+              isActive={rightIsActive}
+              justLost={rightJustLost}
             />
           </div>
         </div>
@@ -439,14 +480,18 @@ export default function Game() {
                     {phase === 'joining'
                       ? 'CONNECTING TO MATCH…'
                       : phase === 'waiting_p2'
-                        ? 'WAITING FOR PLAYER 2…'
+                        ? opponentJoined
+                          ? 'PLAYER 2 JOINED'
+                          : 'WAITING FOR PLAYER 2…'
                         : 'WAITING FOR PLAYER 1…'}
                   </h2>
                   <p className="mt-1 text-[13px] font-semibold text-[#E1F2F7]">
                     {phase === 'joining'
                       ? 'Loading the match.'
                       : phase === 'waiting_p2'
-                        ? 'Share the link so Player 2 can make the first move.'
+                        ? opponentJoined
+                          ? 'Player 2 is choosing where to hide and shoot.'
+                          : 'Share the link so Player 2 can make the first move.'
                         : 'Your opponent is choosing where to hide and shoot.'}
                   </p>
                   {phase !== 'joining' && (
@@ -489,7 +534,7 @@ export default function Game() {
                     }}
                     className="mt-4 min-h-[52px] w-full rounded-xl bg-accent px-4 font-display text-[17px] font-extrabold text-[#1A1A1A]"
                   >
-                    Player 1 is ready →
+                    Player 1 is ready <ArrowRight size={17} className="ml-1 inline" aria-hidden="true" />
                   </button>
                 </div>
               )}
@@ -497,12 +542,16 @@ export default function Game() {
               {phase === 'reveal' && lastReveal && (
                 <Reveal
                   round={round}
-                  myHide={p1Pick.hide}
-                  myShot={p1Pick.shot}
-                  oppHide={p2Pick.hide}
-                  oppShot={p2Pick.shot}
-                  iGotHit={lastReveal.p1_hit}
-                  iHitOpp={lastReveal.p2_hit}
+                  myHide={revealForPlayer2 ? p2Pick.hide : p1Pick.hide}
+                  myShot={revealForPlayer2 ? p2Pick.shot : p1Pick.shot}
+                  oppHide={revealForPlayer2 ? p1Pick.hide : p2Pick.hide}
+                  oppShot={revealForPlayer2 ? p1Pick.shot : p2Pick.shot}
+                  iGotHit={
+                    revealForPlayer2 ? lastReveal.p2_hit : lastReveal.p1_hit
+                  }
+                  iHitOpp={
+                    revealForPlayer2 ? lastReveal.p1_hit : lastReveal.p2_hit
+                  }
                   onNext={nextAfterReveal}
                   isFinished={p1Hearts <= 0 || p2Hearts <= 0}
                 />
@@ -510,7 +559,7 @@ export default function Game() {
 
               {phase === 'recap' && lastReveal && (
                 <Recap
-                  text={`${lastReveal.p2_hit ? 'You hit them! ' : 'You missed. '}${lastReveal.p1_hit ? 'You got hit. ' : 'You dodged! '} Score — You: ${p1Hearts} ❤️ • Opp: ${p2Hearts} ❤️`}
+                  text={`${lastReveal.p2_hit ? 'You hit them! ' : 'You missed. '}${lastReveal.p1_hit ? 'You got hit. ' : 'You dodged! '} Score — You: ${p1Hearts} • Opp: ${p2Hearts}`}
                   onContinue={nextRound}
                 />
               )}
@@ -518,7 +567,7 @@ export default function Game() {
               {phase === 'finished' && (
                 <div className="w-full">
                   <Winner
-                    won={mode === 'bot' ? p2Hearts <= 0 : p1Hearts > 0}
+                    won={localWon}
                     onPlayAgain={() => {
                       const id = crypto.randomUUID();
                       nav(`/m/${id}?mode=${mode}`);
@@ -527,7 +576,8 @@ export default function Game() {
                     onHome={() => nav('/')}
                   />
                   <p className="mt-2 text-center text-[13px] font-bold text-white">
-                    {winnerText} • Final — You {p1Hearts} : {p2Hearts} Opp
+                    {winnerText} • Final — You {localHearts} : {opponentHearts}{' '}
+                    Opp
                   </p>
                 </div>
               )}
@@ -544,7 +594,7 @@ export default function Game() {
             {waiting
               ? 'Sending your move…'
               : isP2Turn
-                ? 'Lock In → Pass to Player 1'
+                ? <>Lock In <ArrowRight size={17} className="mx-1 inline" aria-hidden="true" /> Pass to Player 1</>
                 : 'Lock In & Reveal'}
           </button>
         )}

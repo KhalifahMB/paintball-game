@@ -58,6 +58,7 @@ paintball-1v1/
 │       └── Game.jsx        # Full state machine + realtime subscription
 ├── supabase/
 │   ├── migrations/20261205_create_matches_rounds.sql
+│   ├── migrations/20261205000600_enable_match_realtime.sql
 │   ├── config.toml
 │   └── functions/
 │       ├── create_match/index.ts
@@ -85,6 +86,7 @@ Bot + Pass & Play work immediately. Link mode falls back to local matches until 
 1. Create project at https://supabase.com/dashboard
 2. **SQL Editor → New query** → paste `supabase/migrations/20261205_create_matches_rounds.sql` → Run
    - Creates `matches` + `rounds`, indexes, RLS (deny direct writes), `touch_updated_at` trigger
+3. Run `supabase/migrations/20261205000600_enable_match_realtime.sql` in the SQL Editor to enable live updates for both tables. Existing projects need this migration once too.
 
 ### 2. Environment
 

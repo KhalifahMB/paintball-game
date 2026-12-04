@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check, Paintbrush, Sparkles } from 'lucide-react';
 
 export default function TireStack({
   index,
@@ -40,16 +41,14 @@ export default function TireStack({
         STACK {index}
       </div>
       {selected && (
-        <span className="absolute right-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-accent text-[14px] font-black text-[#1A1A1A] shadow">
-          ✓
+        <span className="absolute right-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-accent text-[#1A1A1A] shadow">
+          <Check size={16} strokeWidth={3} aria-hidden="true" />
         </span>
       )}
       {hit && (
-        <span className="absolute inset-0 flex items-center justify-center animate-splat">
-          <span className="text-[52px] drop-shadow-lg" style={{ color }}>
-            💥
-          </span>
-          <span className="absolute text-[26px]">🎨</span>
+        <span className="absolute inset-0 flex items-center justify-center animate-splat" aria-hidden="true">
+          <Sparkles size={52} className="drop-shadow-lg" style={{ color }} />
+          <Paintbrush size={25} className="absolute" style={{ color }} />
         </span>
       )}
       {miss && (

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Shield, Target } from 'lucide-react';
 import TireStack from './TireStack.jsx';
 
 export default function Arena({
@@ -25,8 +26,9 @@ export default function Arena({
       <div className="absolute inset-0 bg-gradient-to-b from-[#BFE6F5]/65 via-[#BFE6F5]/5 to-[#477329]/35 pointer-events-none" />
       <div className="relative flex min-h-[500px] flex-col justify-between p-3 sm:p-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="rounded-full bg-[#E8F7FF]/95 px-3 py-1 text-[12px] font-black tracking-wide text-[#173843]">
-            🛡️ HIDE BEHIND A STACK
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E8F7FF]/95 px-3 py-1 text-[12px] font-black tracking-wide text-[#173843]">
+            <Shield size={14} aria-hidden="true" />
+            HIDE BEHIND A STACK
           </span>
           <span className="rounded-full bg-[#173843] px-2.5 py-1 text-[11px] font-bold text-white">
             PICK 1
@@ -57,8 +59,9 @@ export default function Arena({
         </div>
 
         <div className="flex items-center justify-between mb-2">
-          <span className="rounded-full bg-accent px-3 py-1 text-[12px] font-black tracking-wide text-[#1A1A1A]">
-            🎯 CHOOSE A SHOT TARGET
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[12px] font-black tracking-wide text-[#1A1A1A]">
+            <Target size={14} aria-hidden="true" />
+            CHOOSE A SHOT TARGET
           </span>
           <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#1A1A1A]">
             PICK 1

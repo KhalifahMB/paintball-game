@@ -7,7 +7,7 @@ export function matchUrl(matchId, round = 1) {
   return `${base.replace(/\/$/, '')}/m/${matchId}`
 }
 export function whatsappShareUrl(matchId, round = 1) {
-  const text = `Your turn! 🎨🔫 Paintball Round ${round} — Hide, shoot, dodge! ${matchUrl(matchId, round)}`
+  const text = `Your turn! Paintball Round ${round} — Hide, shoot, dodge! ${matchUrl(matchId, round)}`
   return `https://wa.me/?text=${encodeURIComponent(text)}`
 }
 export async function copyText(text) {

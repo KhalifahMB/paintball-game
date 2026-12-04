@@ -1,4 +1,5 @@
 import React from 'react';
+import { Heart, UserRound } from 'lucide-react';
 
 export default function Hearts({
   hearts = 3,
@@ -19,22 +20,22 @@ export default function Hearts({
       <div
         className={`relative w-12 h-12 rounded-full border-2 flex items-center justify-center shadow-md ${isYou ? 'bg-[#5B2C83]' : 'bg-[#155E4B]'} ${isActive ? 'border-accent ring-2 ring-accent/70' : 'border-white/80'}`}
       >
-        <svg viewBox="0 0 24 24" className="w-8 h-8" aria-hidden="true">
-          <circle cx="12" cy="8" r="4" fill="white" />
-          <path
-            d="M4.5 21c.7-4.1 3.2-6.2 7.5-6.2s6.8 2.1 7.5 6.2"
-            fill="white"
-          />
-        </svg>
+        <UserRound
+          size={30}
+          strokeWidth={2.5}
+          className="text-white"
+          aria-hidden="true"
+        />
       </div>
       <div className="flex gap-0.5" aria-hidden="true">
         {[1, 2, 3].map((i) => (
-          <span
+          <Heart
             key={i}
-            className={`text-[15px] leading-none ${i <= hearts ? 'opacity-100' : 'opacity-40 grayscale'} ${justLost && i === hearts + 1 ? 'animate-heart inline-block' : ''}`}
-          >
-            ❤️
-          </span>
+            size={16}
+            strokeWidth={2.5}
+            fill={i <= hearts ? '#E11D48' : '#CBD5E1'}
+            className={`${i <= hearts ? 'text-rose-700' : 'text-slate-400'} ${justLost && i === hearts + 1 ? 'animate-heart' : ''}`}
+          />
         ))}
       </div>
     </div>
