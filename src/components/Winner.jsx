@@ -8,7 +8,7 @@ export default function Winner({ won, onPlayAgain, onHome }) {
       ))}
       <div className="text-[64px] leading-none">{won ? '🏆' : '💔'}</div>
       <h2 className="font-display text-[32px] font-extrabold leading-tight mt-2">{won ? 'You Win!' : 'You Lost'}</h2>
-      <p className="font-semibold text-black/60 mt-1">{won ? 'Champion of the arena. 3 hits landed, 0 mercy.' : 'They got you 3 times. Rematch?'}</p>
+      <p className="font-semibold text-[#334155] mt-1">{won ? 'Champion of the arena. 3 hits landed, 0 mercy.' : 'They got you 3 times. Rematch?'}</p>
       <button onClick={onPlayAgain} className="mt-5 w-full min-h-[56px] rounded-2xl bg-accent font-display font-extrabold text-[18px] shadow active:scale-[0.98]">▶ Play Again — New Match</button>
       <button onClick={onHome} className="mt-2 w-full min-h-[52px] rounded-2xl bg-black/5 font-bold">Back to Home</button>
     </div>

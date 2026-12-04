@@ -54,7 +54,7 @@ paintball-1v1/
 │   │   ├── Recap.jsx
 │   │   └── Winner.jsx
 │   └── pages/
-│       ├── Home.jsx        # Start Match, Join, My Matches, Go Live panel
+│       ├── Home.jsx        # Start Match, Join, My Matches
 │       └── Game.jsx        # Full state machine + realtime subscription
 ├── supabase/
 │   ├── migrations/20261205_create_matches_rounds.sql
