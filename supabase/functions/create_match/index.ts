@@ -1,3 +1,6 @@
+// NOTE: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are AUTO-INJECTED by Supabase in Edge Functions.
+// DO NOT run: supabase secrets set SUPABASE_... — it will fail with 'Env name cannot start with SUPABASE_'
+// Just deploy: supabase functions deploy create_match
 // POST /functions/v1/create_match
 // Body: { player_token } + header x-player-token
 // Creates a match, caller becomes Player 1. Returns { match_id, status }

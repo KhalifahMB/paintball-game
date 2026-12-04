@@ -97,6 +97,7 @@ cp .env.example .env
 ```
 
 Get keys: **Supabase Dashboard → Project Settings → API**
+
 - Project URL → `VITE_SUPABASE_URL` / `SUPABASE_URL`
 - `anon public` → `VITE_SUPABASE_ANON_KEY`
 - `service_role` (secret) → **never** in `VITE_*`, never in frontend. Only in Supabase Secrets + Vercel Secrets.
@@ -113,8 +114,11 @@ supabase functions deploy join_match
 supabase functions deploy make_move
 
 # Server secret (used ONLY inside Edge Functions)
-supabase secrets set SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
-supabase secrets set SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
+
+# DO NOT run `supabase secrets set SUPABASE_...` — Supabase reserves SUPABASE_ prefix.
+# SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are AUTO-INJECTED into Edge Functions.
+# Just deploy — no secrets command needed for Edge Functions.
+# Only set SUPABASE_SERVICE_ROLE_KEY in Vercel Dashboard (for api/m/[match_id].js), not via Supabase CLI.
 ```
 
 ### 4. Deploy (Vercel)
@@ -130,15 +134,15 @@ npm run build
 
 ## 🎮 How the game works
 
-| Step | Who | What |
-|------|-----|------|
-| 1 | Player 1 | Start Match → Copy Link / Share to WhatsApp |
-| 2 | Player 2 | First tapper on link becomes Player 2 permanently, match locks to 2 players |
-| 3 | Player 2 | Picks 1 Hide (top 3) + 1 Shot (bottom 3), taps Send |
-| 4 | Player 1 | Does NOT see P2 picks. Picks Hide + Shot, taps Lock In → instant reveal |
-| 5 | Reveal | If P1 Hide == P2 Shot → P1 loses 1 ❤️. If P2 Hide == P1 Shot → P2 loses 1 ❤️. Both can hit/miss. |
-| 6 | Loop | Recap (“You hit / missed, You got hit / dodged”) → next round, P2 picks first again |
-| 7 | End | First to lose 3 hearts loses. Trophy + confetti + Play Again (new match_id) |
+| Step | Who      | What                                                                                             |
+| ---- | -------- | ------------------------------------------------------------------------------------------------ |
+| 1    | Player 1 | Start Match → Copy Link / Share to WhatsApp                                                      |
+| 2    | Player 2 | First tapper on link becomes Player 2 permanently, match locks to 2 players                      |
+| 3    | Player 2 | Picks 1 Hide (top 3) + 1 Shot (bottom 3), taps Send                                              |
+| 4    | Player 1 | Does NOT see P2 picks. Picks Hide + Shot, taps Lock In → instant reveal                          |
+| 5    | Reveal   | If P1 Hide == P2 Shot → P1 loses 1 ❤️. If P2 Hide == P1 Shot → P2 loses 1 ❤️. Both can hit/miss. |
+| 6    | Loop     | Recap (“You hit / missed, You got hit / dodged”) → next round, P2 picks first again              |
+| 7    | End      | First to lose 3 hearts loses. Trophy + confetti + Play Again (new match_id)                      |
 
 **Multiple games:** Every Start Match creates a NEW `match_id`. A user can have 3 separate games with 3 friends at once. Never reuse a link.
 
@@ -166,9 +170,9 @@ Unique: `(match_id, round_number)`
 - Dynamic OG: `api/m/[match_id].js` fetches match and returns:
   ```html
   <title>Paintball - Round X | Your Turn</title>
-  <meta property="og:title" content="🎨🔫 Paintball - Round X - Your Turn!">
-  <meta property="og:description" content="Player 1 to move - Can you dodge?">
-  <meta property="og:image" content="https://YOUR-DOMAIN/og-paintball.png">
+  <meta property="og:title" content="🎨🔫 Paintball - Round X - Your Turn!" />
+  <meta property="og:description" content="Player 1 to move - Can you dodge?" />
+  <meta property="og:image" content="https://YOUR-DOMAIN/og-paintball.png" />
   ```
 
 ## 🔊 Sound & animation
@@ -178,16 +182,16 @@ Unique: `(match_id, round_number)`
 
 ## ⚙️ All APIs / env vars used
 
-| Variable | Where | Public? | Purpose |
-|----------|-------|---------|---------|
-| `VITE_SUPABASE_URL` | Frontend (`supabase.js`) | Yes | Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | Frontend | Yes (RLS-protected) | Anon key for client reads + function invokes |
-| `VITE_PUBLIC_URL` | Frontend (`whatsapp.js`) + OG route | Yes | Base URL for share links / OG image |
-| `VITE_APP_NAME` | Frontend (optional) | Yes | App name in share text |
-| `SUPABASE_URL` | Edge Functions + Vercel OG route | **No — server only** | Server-side Supabase URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Edge Functions + Vercel OG route | **No — secret** | Bypasses RLS, verifies moves. Never in browser. |
-| `SUPABASE_ANON_KEY` | Server (optional) | No | Server-side anon reads if needed |
-| `VITE_POSTHOG_KEY` / `VITE_SENTRY_DSN` | Optional | Yes | Only if you add analytics — not included by default |
+| Variable                               | Where                               | Public?              | Purpose                                             |
+| -------------------------------------- | ----------------------------------- | -------------------- | --------------------------------------------------- |
+| `VITE_SUPABASE_URL`                    | Frontend (`supabase.js`)            | Yes                  | Supabase project URL                                |
+| `VITE_SUPABASE_ANON_KEY`               | Frontend                            | Yes (RLS-protected)  | Anon key for client reads + function invokes        |
+| `VITE_PUBLIC_URL`                      | Frontend (`whatsapp.js`) + OG route | Yes                  | Base URL for share links / OG image                 |
+| `VITE_APP_NAME`                        | Frontend (optional)                 | Yes                  | App name in share text                              |
+| `SUPABASE_URL`                         | Edge Functions + Vercel OG route    | **No — server only** | Server-side Supabase URL                            |
+| `SUPABASE_SERVICE_ROLE_KEY`            | Edge Functions + Vercel OG route    | **No — secret**      | Bypasses RLS, verifies moves. Never in browser.     |
+| `SUPABASE_ANON_KEY`                    | Server (optional)                   | No                   | Server-side anon reads if needed                    |
+| `VITE_POSTHOG_KEY` / `VITE_SENTRY_DSN` | Optional                            | Yes                  | Only if you add analytics — not included by default |
 
 **No other APIs.** No Firebase, no Pusher, no custom WebSocket server — Realtime is via Supabase Channels (`postgres_changes` on `matches` + `rounds`).
 

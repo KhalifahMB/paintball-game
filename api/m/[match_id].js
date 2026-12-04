@@ -1,3 +1,6 @@
+// Vercel OG route: set SUPABASE_SERVICE_ROLE_KEY in Vercel Dashboard (Vercel allows SUPABASE_ prefix).
+// Do NOT set it via `supabase secrets set` — Supabase reserves SUPABASE_ prefix and auto-injects it in Edge Functions.
+// Fallback to SERVICE_ROLE_KEY if you renamed it.
 // Vercel Edge / Serverless — Dynamic OG tags for /m/[match_id]
 // Fetches match from Supabase (service_role, server-only) and returns HTML with meta BEFORE React loads.
 // Env (Vercel): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, VITE_PUBLIC_URL (or VERCEL_URL)
@@ -12,7 +15,7 @@ export default async function handler(req) {
   let round = 1, status = 'waiting_for_p2'
   try {
     const res = await fetch(`${process.env.SUPABASE_URL}/rest/v1/matches?id=eq.${matchId}&select=current_round,status`, {
-      headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}` },
+      headers: { apikey: (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY), Authorization: `Bearer ${(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_ROLE_KEY)}` },
     })
     const rows = await res.json()
     if (rows?.[0]) { round = rows[0].current_round || 1; status = rows[0].status }

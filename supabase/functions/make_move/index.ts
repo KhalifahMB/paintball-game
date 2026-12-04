@@ -1,3 +1,6 @@
+// NOTE: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are AUTO-INJECTED by Supabase in Edge Functions.
+// DO NOT run: supabase secrets set SUPABASE_... — it will fail with 'Env name cannot start with SUPABASE_'
+// Just deploy: supabase functions deploy make_move
 // POST /functions/v1/make_move
 // Body: { match_id, round_number, hide (1-3), shot (1-3), player_token } + header x-player-token
 // Server verifies: 1) token == P1 or P2, 2) it is that player's turn, 3) round not already resolved.

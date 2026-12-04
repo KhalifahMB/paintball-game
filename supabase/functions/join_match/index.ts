@@ -1,3 +1,6 @@
+// NOTE: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are AUTO-INJECTED by Supabase in Edge Functions.
+// DO NOT run: supabase secrets set SUPABASE_... — it will fail with 'Env name cannot start with SUPABASE_'
+// Just deploy: supabase functions deploy join_match
 // POST /functions/v1/join_match
 // Body: { match_id, player_token } + header x-player-token
 // First non-creator to tap link becomes Player 2 permanently. If both seats filled and token matches neither -> MATCH_FULL (client redirects home).
