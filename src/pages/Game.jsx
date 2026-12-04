@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import Arena from '../components/Arena.jsx'
 import Hearts from '../components/Hearts.jsx'
@@ -23,7 +23,8 @@ export default function Game() {
   const [round, setRound] = useState(1)
   const [p1Hearts, setP1Hearts] = useState(3)
   const [p2Hearts, setP2Hearts] = useState(3)
-  const [phase, setPhase] = useState('p2_pick') // p2_pick | pass_to_p1 | p1_pick | reveal | recap | finished
+  const [phase, setPhase] = useState(mode === 'link' && isSupabaseConfigured() ? 'joining' : 'p2_pick')
+  const [seat, setSeat] = useState(null)
   const [p2Pick, setP2Pick] = useState({ hide: null, shot: null })
   const [p1Pick, setP1Pick] = useState({ hide: null, shot: null })
   // Local pick UI
@@ -34,31 +35,36 @@ export default function Game() {
   const [waiting, setWaiting] = useState(false)
   const [lastReveal, setLastReveal] = useState(null)
   const [shake, setShake] = useState(false)
-  const [joined, setJoined] = useState(false)
-
-  const amP1 = useMemo(()=> true, []) // In preview, this device plays both roles in pass mode; in live mode server maps token->seat
-
   const flash = (t) => { setToast(t); setTimeout(()=>setToast(''), 2400) }
 
   // Live Supabase realtime: subscribe to match + rounds so opponent moves appear instantly
   useEffect(() => {
     if (!isSupabaseConfigured() || mode !== 'link') return
     const ch = supabase.channel(`match-${matchId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches', filter: `id=eq.${matchId}` }, (payload) => {
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'matches', filter: `id=eq.${matchId}` }, (payload) => {
         const m = payload.new
-        if (m?.status === 'finished') { setPhase('finished') }
+        if (!m) return
+        setP1Hearts(3 - (m.p1_hits ?? 0)); setP2Hearts(3 - (m.p2_hits ?? 0))
+        setRound(m.current_round ?? 1)
+        if (m.status === 'finished') setPhase(current => current === 'reveal' ? current : 'finished')
       })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rounds', filter: `match_id=eq.${matchId}` }, (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rounds', filter: `match_id=eq.${matchId}` }, (payload) => {
         const r = payload.new
-        if (r) {
+        if (!r) return
+        if (r.resolved_at) {
+          setP1Pick({ hide: r.p1_hide, shot: r.p1_shot })
+          setP2Pick({ hide: r.p2_hide, shot: r.p2_shot })
           setLastReveal({ p1_hit: r.p1_hit, p2_hit: r.p2_hit })
-          setP1Hearts(3 - (r.p1_hits ?? 0)); setP2Hearts(3 - (r.p2_hits ?? 0))
           setPhase('reveal')
+        } else if (seat === 'player1' && r.p2_hide !== null && r.p2_hide !== undefined) {
+          setRound(r.round_number)
+          setP2Pick({ hide: r.p2_hide, shot: r.p2_shot })
+          setPhase('p1_pick')
         }
       })
       .subscribe()
     return () => { supabase.removeChannel(ch) }
-  }, [matchId, mode])
+  }, [matchId, mode, seat])
 
   // Try to join as P2 when opening a link (live mode only). If full, server returns error and we redirect home.
   useEffect(() => {
@@ -67,7 +73,26 @@ export default function Game() {
       try {
         const res = await invokeFunction(supabase, 'join_match', { match_id: matchId })
         if (res?.error === 'MATCH_FULL') { flash('This match is full. Start your own 1v1.'); setTimeout(()=>nav('/'), 1600); return }
-        setJoined(true)
+        setSeat(res.seat)
+        if (res.status === 'finished') {
+          setPhase('finished')
+        } else if (res.seat === 'player2') {
+          setPhase(res.status === 'p1_to_move' ? 'waiting_p1' : 'p2_pick')
+        } else if (res.status === 'p1_to_move') {
+          const { data: match, error: matchError } = await supabase.from('matches').select('current_round').eq('id', matchId).single()
+          if (matchError) throw matchError
+          const { data: move, error: moveError } = await supabase.from('rounds').select('round_number,p2_hide,p2_shot').eq('match_id', matchId).eq('round_number', match.current_round).maybeSingle()
+          if (moveError) throw moveError
+          if (move) {
+            setRound(move.round_number)
+            setP2Pick({ hide: move.p2_hide, shot: move.p2_shot })
+            setPhase('p1_pick')
+          } else {
+            setPhase('waiting_p2')
+          }
+        } else {
+          setPhase('waiting_p2')
+        }
       } catch (e) {
         if (String(e.message).includes('FULL')) { flash('This match is full. Start your own 1v1.'); setTimeout(()=>nav('/'), 1600) }
       }
@@ -101,13 +126,22 @@ export default function Game() {
     const p2GotHit = p2Pick.hide === myPick.shot
     const nextP1 = p1Hearts - (p1GotHit ? 1 : 0)
     const nextP2 = p2Hearts - (p2GotHit ? 1 : 0)
+    if (mode === 'link' && isSupabaseConfigured()) {
+      try {
+        const result = await invokeFunction(supabase, 'make_move', { match_id: matchId, round_number: round, hide, shot })
+        if (result?.resolved) {
+          setRound(result.current_round ?? round)
+          setP1Hearts(3 - result.p1_hits); setP2Hearts(3 - result.p2_hits)
+          setLastReveal({ p1_hit: result.p1_hit, p2_hit: result.p2_hit, myHide: hide, myShot: shot, oppHide: p2Pick.hide, oppShot: p2Pick.shot })
+          if (result.p1_hit) { setShake(true); sfx.splat(); sfx.heart(); setTimeout(()=>setShake(false), 450) } else if (result.p2_hit) { sfx.splat() } else { sfx.dodge() }
+          setPhase('reveal')
+        }
+      } catch (e) { flash(e.message || 'Move failed'); return }
+      return
+    }
     setLastReveal({ p1_hit: p1GotHit, p2_hit: p2GotHit, myHide: myPick.hide, myShot: myPick.shot, oppHide: p2Pick.hide, oppShot: p2Pick.shot })
     setP1Hearts(nextP1); setP2Hearts(nextP2)
     if (p1GotHit) { setShake(true); sfx.splat(); sfx.heart(); setTimeout(()=>setShake(false), 450) } else if (p2GotHit) { sfx.splat() } else { sfx.dodge() }
-
-    if (mode === 'link' && isSupabaseConfigured()) {
-      try { await invokeFunction(supabase, 'make_move', { match_id: matchId, round_number: round, hide, shot }) } catch (e) { flash(e.message || 'Move failed') }
-    }
     setPhase('reveal')
     if (nextP1 <= 0 || nextP2 <= 0) { setTimeout(()=>{ if (nextP1 <= 0 && nextP2 <= 0) { /* tie: both lose, P1 wins on tie-break in this build */ } }, 100) }
   }
@@ -124,6 +158,7 @@ export default function Game() {
   // Pass mode: after reveal, show recap then next round starts with P2 again
   function nextAfterReveal() {
     if (p1Hearts <= 0 || p2Hearts <= 0) { setPhase('finished'); if (p2Hearts <= 0) sfx.win(); else sfx.lose(); return }
+    if (mode === 'link') { setPhase(seat === 'player2' ? 'p2_pick' : 'waiting_p2'); return }
     setPhase('recap')
   }
   function nextRound() {
@@ -134,7 +169,7 @@ export default function Game() {
 
   const isP2Turn = phase === 'p2_pick'
   const isP1Turn = phase === 'p1_pick'
-  const currentLabel = phase === 'p2_pick' ? (mode==='bot' ? 'Bot is hiding…' : 'Player 2 — Pick Hide + Shot') : phase === 'p1_pick' ? 'Player 1 — Pick Hide + Shot' : phase === 'pass_to_p1' ? 'Pass to Player 1' : phase === 'reveal' ? 'Reveal!' : phase === 'recap' ? 'Recap' : 'Finished'
+  const currentLabel = phase === 'p2_pick' ? (mode==='bot' ? 'Bot is hiding…' : 'Player 2 — Pick Hide + Shot') : phase === 'p1_pick' ? 'Player 1 — Pick Hide + Shot' : phase === 'pass_to_p1' ? 'Pass to Player 1' : phase === 'waiting_p1' ? 'Waiting for Player 1…' : phase === 'waiting_p2' ? 'Waiting for Player 2…' : phase === 'joining' ? 'Joining match…' : phase === 'reveal' ? 'Reveal!' : phase === 'recap' ? 'Recap' : 'Finished'
   const won = p2Hearts <= 0 // In bot mode, human is P1, so if P2 hearts 0, human wins. In pass mode, P1 is the second picker — winner label handled below
   const winnerText = mode === 'bot' ? (won ? 'You Win!' : 'Bot Wins') : p1Hearts <= 0 && p2Hearts <= 0 ? 'Draw!' : p1Hearts <= 0 ? 'Player 2 Wins!' : 'Player 1 Wins!'
 
@@ -185,6 +220,13 @@ export default function Game() {
           </div>
         )}
 
+        {phase === 'waiting_p2' && (
+          <div className="mt-3 bg-white rounded-[28px] p-6 text-center shadow-game">
+            <div className="animate-pulse text-[28px]">⏳</div><h3 className="font-display text-[20px] font-extrabold mt-1">Waiting for Player 2…</h3><p className="text-[13px] font-semibold text-black/60">Share the link so Player 2 can make the first move.</p>
+            <div className="mt-3 flex gap-2"><a href={whatsappShareUrl(matchId, round)} target="_blank" rel="noreferrer" className="flex-1 bg-[#25D366] text-white rounded-xl py-3 font-bold text-[14px]">Send to WhatsApp</a><button onClick={async()=>{ const ok=await copyText(matchUrl(matchId, round)); flash(ok?'Link copied!':'Copy failed') }} className="bg-black/5 rounded-xl px-4 font-bold">Copy Link</button></div>
+          </div>
+        )}
+
         {phase === 'waiting_p1' && (
           <div className="mt-3 bg-white rounded-[28px] p-6 text-center shadow-game">
             <div className="animate-pulse text-[28px]">⏳</div><h3 className="font-display text-[20px] font-extrabold mt-1">Waiting for Player 1…</h3><p className="text-[13px] font-semibold text-black/60">Share the link so they can move.</p>
@@ -217,7 +259,7 @@ export default function Game() {
           <button onClick={async()=>{ const ok=await copyText(matchUrl(matchId, round)); flash(ok?'Link copied!':'Copy failed') }} className="bg-white rounded-2xl px-4 font-bold shadow">Copy Link</button>
           <button onClick={()=>nav('/')} className="bg-white rounded-2xl px-4 font-bold shadow">Home</button>
         </div>
-        <p className="text-center text-[11px] font-semibold text-black/40 mt-2">Match {matchId.slice(0,8)} • Mode {mode} • {joined ? 'Joined as Player 2' : 'Creator is Player 1'} • Token {token.slice(0,8)}…</p>
+        <p className="text-center text-[11px] font-semibold text-black/40 mt-2">Match {matchId.slice(0,8)} • Mode {mode} • {seat ? `Joined as ${seat === 'player1' ? 'Player 1' : 'Player 2'}` : 'Joining…'} • Token {token.slice(0,8)}…</p>
         {toast && <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-[#1A1A1A] text-white px-4 py-2 rounded-full text-[13px] font-bold shadow z-50">{toast}</div>}
       </div>
     </div>

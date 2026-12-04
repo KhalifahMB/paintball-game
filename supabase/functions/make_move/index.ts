@@ -60,7 +60,7 @@ serve(async (req) => {
     if (ruErr) throw ruErr
     await supabase.from('matches').update({ p1_hits: newP1Hits, p2_hits: newP2Hits, current_round: finished ? round_number : round_number + 1, status: finished ? 'finished' : 'p2_to_move_after_recap', winner_token }).eq('id', match_id)
 
-    return new Response(JSON.stringify({ ok: true, resolved: true, p1_hit: p2_hit_correct, p2_hit: p1_hit_correct, p1_hits: newP1Hits, p2_hits: newP2Hits, finished, winner_token }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    return new Response(JSON.stringify({ ok: true, resolved: true, p1_hit: p2_hit_correct, p2_hit: p1_hit_correct, p1_hits: newP1Hits, p2_hits: newP2Hits, current_round: finished ? round_number : round_number + 1, finished, winner_token }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   } catch (e) {
     return new Response(JSON.stringify({ error: String(e.message || e) }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   }
